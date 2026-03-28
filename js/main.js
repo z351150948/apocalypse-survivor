@@ -72,6 +72,11 @@ class Game {
         if (this.state === GAME_STATES.GAME) {
             this.update(dt);
             this.render();
+        } else if (this.state === GAME_STATES.MENU || this.state === GAME_STATES.DEAD) {
+            // 只渲染UI，不渲染游戏画面
+            this.ctx.fillStyle = '#1a1a1a';
+            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+            this.ui.render();
         }
 
         requestAnimationFrame((t) => this.gameLoop(t));
@@ -82,10 +87,20 @@ class Game {
         this.weapons.update(dt);
         this.enemies.update(dt);
         this.level.update(dt);
-        this.checkCollisions();
     }
 
     render() {
+        this.ctx.save();
+
+        // 屏幕震动效果
+        if (this.screenShake && this.screenShake > 0) {
+            const shakeX = (Math.random() - 0.5) * this.screenShake * 2;
+            const shakeY = (Math.random() - 0.5) * this.screenShake * 2;
+            this.ctx.translate(shakeX, shakeY);
+            this.screenShake *= 0.9; // 衰减
+            if (this.screenShake < 0.1) this.screenShake = 0;
+        }
+
         this.ctx.fillStyle = '#2a2a2a';
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
@@ -94,6 +109,8 @@ class Game {
         this.player.render(this.ctx);
         this.weapons.render(this.ctx);
         this.ui.render();
+
+        this.ctx.restore();
     }
 
     checkCollisions() {

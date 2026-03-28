@@ -53,6 +53,7 @@ export class EnemySystem {
         this.game = game;
         this.enemies = [];
         this.spawnTimer = 0;
+        this.deathEffects = []; // 死亡爆炸效果
     }
 
     spawnWave(wave) {
@@ -84,7 +85,8 @@ export class EnemySystem {
             type,
             ...enemyData,
             maxHealth: enemyData.health,
-            lastAttack: 0
+            lastAttack: 0,
+            hitFlash: 0 // 被击中时的白色闪烁
         });
     }
 
@@ -101,7 +103,22 @@ export class EnemySystem {
             damage: 50,
             color: '#f00',
             size: 40,
-            lastAttack: 0
+            lastAttack: 0,
+            hitFlash: 0
+        });
+    }
+
+    // 创建死亡爆炸效果
+    createDeathEffect(x, y, size, color) {
+        this.deathEffects.push({
+            x, y,
+            particles: Array.from({length: 8 + Math.floor(size/3)}, () => ({
+                angle: Math.random() * Math.PI * 2,
+                speed: 50 + Math.random() * 100,
+                size: 3 + Math.random() * 5,
+                color: Math.random() > 0.5 ? color : '#ff0'
+            })),
+            life: 0.5
         });
     }
 
@@ -109,7 +126,12 @@ export class EnemySystem {
         const player = this.game.player;
         const bullets = this.game.weapons.getBullets();
 
-        this.enemies.forEach((enemy, i) => {
+        this.enemies.forEach((enemy) => {
+            // 更新被击中闪烁
+            if (enemy.hitFlash > 0) {
+                enemy.hitFlash -= dt;
+            }
+
             // 追踪玩家
             const dx = player.x - enemy.x;
             const dy = player.y - enemy.y;
@@ -138,21 +160,52 @@ export class EnemySystem {
                 const bDist = Math.sqrt((bullet.x - enemy.x) ** 2 + (bullet.y - enemy.y) ** 2);
                 if (bDist < enemy.size + 3) {
                     enemy.health -= bullet.damage;
+                    enemy.hitFlash = 0.1; // 被击中闪烁100ms
+                    // 添加击中效果
+                    this.game.weapons.addHitEffect(bullet.x, bullet.y, '#fff');
                     bullets.splice(bi, 1);
                 }
             });
         });
 
-        // 移除死亡敌人
+        // 分离死亡和存活的敌人
+        const deadEnemies = this.enemies.filter(e => e.health <= 0);
         this.enemies = this.enemies.filter(e => e.health > 0);
 
+        // 为死亡的敌人创建爆炸效果
+        deadEnemies.forEach(e => {
+            this.createDeathEffect(e.x, e.y, e.size, e.color);
+        });
+
+        // 更新死亡效果
+        this.deathEffects = this.deathEffects.filter(e => {
+            e.life -= dt;
+            e.particles.forEach(p => {
+                p.x = e.x + Math.cos(p.angle) * p.speed * (0.5 - e.life);
+                p.y = e.y + Math.sin(p.angle) * p.speed * (0.5 - e.life);
+            });
+            return e.life > 0;
+        });
+
         // 波次完成检测
-        if (this.enemies.length === 0) {
+        if (this.enemies.length === 0 && deadEnemies.length === 0) {
             this.game.nextWave();
         }
     }
 
     render(ctx) {
+        // 渲染死亡爆炸效果
+        this.deathEffects.forEach(e => {
+            e.particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = e.life * 2;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * e.life * 2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        });
+
         this.enemies.forEach(enemy => {
             // 敌人阴影
             ctx.fillStyle = 'rgba(0,0,0,0.3)';
@@ -161,10 +214,17 @@ export class EnemySystem {
             ctx.fill();
 
             // 敌人身体
-            ctx.fillStyle = enemy.color;
+            ctx.fillStyle = enemy.hitFlash > 0 ? '#fff' : enemy.color;
             ctx.beginPath();
             ctx.arc(enemy.x, enemy.y, enemy.size, 0, Math.PI * 2);
             ctx.fill();
+
+            // 被击中时的额外发光
+            if (enemy.hitFlash > 0) {
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
 
             // 敌人眼睛
             ctx.fillStyle = '#f00';
