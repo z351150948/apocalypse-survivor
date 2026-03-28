@@ -32,6 +32,9 @@ class Game {
             if (this.state === GAME_STATES.MENU && e.key === ' ') {
                 this.startGame();
             }
+            if (this.state === GAME_STATES.DEAD && e.key === ' ') {
+                this.startGame();
+            }
         });
         window.addEventListener('keyup', (e) => {
             this.keys[e.key.toLowerCase()] = false;
@@ -58,6 +61,8 @@ class Game {
         this.enemies = new EnemySystem(this);
         this.level = new LevelGenerator(this);
         this.coreHealth = 100;
+        this.level.generate(this.wave);
+        this.enemies.spawnWave(this.wave);
     }
 
     gameLoop(timestamp) {
@@ -92,9 +97,10 @@ class Game {
     }
 
     checkCollisions() {
-        // 子弹 vs 敌人
-        // 敌人 vs 玩家
-        // 敌人 vs 据点核心
+        // 子弹 vs 敌人 的碰撞检测在 enemy.js 的 update 中处理
+        // 敌人 vs 玩家 的碰撞检测在 enemy.js 的 update 中处理
+        // 敌人 vs 据点核心 的碰撞检测在 enemy.js 的 update 中处理
+        // 这里只做物资拾取检测（在 level.js 中处理）
     }
 
     damageCore(amount) {
