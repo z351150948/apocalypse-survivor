@@ -41,24 +41,30 @@ export class WeaponSystem {
         this.currentWeapon = 'pistol';
         this.lastFireTime = 0;
         this.bullets = [];
+        this.lastWeaponKey = null;
     }
 
     update(dt) {
-        // 武器切换 (1-4键)
+        // 武器切换 (1-4键) - 只在按下瞬间切换
+        const weapons = Object.keys(WEAPONS);
         for (let i = 1; i <= 4; i++) {
-            const weapons = Object.keys(WEAPONS);
-            if (this.game.keys[String(i)]) {
+            const key = String(i);
+            if (this.game.keys[key] && this.lastWeaponKey !== key) {
                 this.currentWeapon = weapons[i - 1] || this.currentWeapon;
+                this.lastWeaponKey = key;
             }
         }
+        // 如果没有按任何数字键，重置
+        if (!this.game.keys['1'] && !this.game.keys['2'] && !this.game.keys['3'] && !this.game.keys['4']) {
+            this.lastWeaponKey = null;
+        }
 
-        // 射击
+        // 射击（限速）
         const weapon = WEAPONS[this.currentWeapon];
-        if (this.game.mouse.down) {
-            if (weapon.auto || Date.now() - this.lastFireTime > weapon.fireRate * 1000) {
-                this.fire(weapon);
-                this.lastFireTime = Date.now();
-            }
+        const now = Date.now();
+        if (this.game.mouse.down && now - this.lastFireTime > weapon.fireRate * 1000) {
+            this.fire(weapon);
+            this.lastFireTime = now;
         }
 
         // 更新子弹
@@ -73,27 +79,52 @@ export class WeaponSystem {
         const pellets = weapon.pellets || 1;
         for (let i = 0; i < pellets; i++) {
             const spread = (Math.random() - 0.5) * weapon.spread;
+            const angle = this.game.player.angle + spread;
+
+            // 子弹起点在枪口
+            const startX = this.game.player.x + Math.cos(this.game.player.angle) * 35;
+            const startY = this.game.player.y + Math.sin(this.game.player.angle) * 35;
+
             this.bullets.push({
-                x: this.game.player.x + Math.cos(this.game.player.angle) * 20,
-                y: this.game.player.y + Math.sin(this.game.player.angle) * 20,
-                angle: this.game.player.angle + spread,
+                x: startX,
+                y: startY,
+                angle: angle,
                 speed: weapon.bulletSpeed,
-                damage: weapon.damage
+                damage: weapon.damage,
+                color: weapon.name === '霰弹枪' ? '#ff8800' : '#ffff00'
             });
         }
     }
 
     render(ctx) {
-        // 渲染子弹
-        ctx.fillStyle = '#ff0';
+        // 渲染子弹（带尾迹）
         this.bullets.forEach(b => {
+            // 尾迹
+            ctx.strokeStyle = b.color;
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.5;
             ctx.beginPath();
-            ctx.arc(b.x, b.y, 3, 0, Math.PI * 2);
+            ctx.moveTo(b.x, b.y);
+            ctx.lineTo(
+                b.x - Math.cos(b.angle) * 10,
+                b.y - Math.sin(b.angle) * 10
+            );
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            // 子弹
+            ctx.fillStyle = b.color;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
             ctx.fill();
         });
     }
 
     getBullets() {
         return this.bullets;
+    }
+
+    getCurrentWeaponName() {
+        return WEAPONS[this.currentWeapon].name;
     }
 }

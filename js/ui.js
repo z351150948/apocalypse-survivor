@@ -48,9 +48,9 @@ export class UI {
         ctx.fillStyle = '#f00';
         ctx.fillRect(10, 35, 100 * (player.health / player.maxHealth), 10);
 
-        // 弹药
+        // 武器
         ctx.fillStyle = '#fff';
-        ctx.fillText(`武器: ${player.weapon || '手枪'}`, 10, 60);
+        ctx.fillText(`武器: ${this.game.weapons.getCurrentWeaponName()}`, 10, 60);
 
         // 波次
         ctx.textAlign = 'right';

@@ -154,18 +154,44 @@ export class EnemySystem {
 
     render(ctx) {
         this.enemies.forEach(enemy => {
+            // 敌人阴影
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.ellipse(enemy.x, enemy.y + enemy.size * 0.8, enemy.size * 0.8, enemy.size * 0.3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 敌人身体
             ctx.fillStyle = enemy.color;
             ctx.beginPath();
             ctx.arc(enemy.x, enemy.y, enemy.size, 0, Math.PI * 2);
             ctx.fill();
 
-            // 血条
+            // 敌人眼睛
+            ctx.fillStyle = '#f00';
+            const eyeOffset = enemy.size * 0.3;
+            ctx.beginPath();
+            ctx.arc(enemy.x - eyeOffset, enemy.y - eyeOffset * 0.5, enemy.size * 0.2, 0, Math.PI * 2);
+            ctx.arc(enemy.x + eyeOffset, enemy.y - eyeOffset * 0.5, enemy.size * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 血条背景
             const barWidth = enemy.size * 2;
-            const healthPercent = enemy.health / enemy.maxHealth;
+            const barY = enemy.y - enemy.size - 10;
             ctx.fillStyle = '#400';
-            ctx.fillRect(enemy.x - barWidth/2, enemy.y - enemy.size - 8, barWidth, 4);
-            ctx.fillStyle = '#0f0';
-            ctx.fillRect(enemy.x - barWidth/2, enemy.y - enemy.size - 8, barWidth * healthPercent, 4);
+            ctx.fillRect(enemy.x - barWidth/2, barY, barWidth, 5);
+
+            // 血条
+            const healthPercent = enemy.health / enemy.maxHealth;
+            ctx.fillStyle = healthPercent > 0.5 ? '#0f0' : healthPercent > 0.25 ? '#ff0' : '#f00';
+            ctx.fillRect(enemy.x - barWidth/2, barY, barWidth * healthPercent, 5);
+
+            // BOSS 标记
+            if (enemy.size >= 35) {
+                ctx.fillStyle = '#f00';
+                ctx.font = 'bold 14px Courier New';
+                ctx.textAlign = 'center';
+                ctx.fillText('BOSS', enemy.x, enemy.y - enemy.size - 15);
+            }
         });
     }
 }
